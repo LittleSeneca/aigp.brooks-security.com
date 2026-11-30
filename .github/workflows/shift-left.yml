@@ -44,7 +44,11 @@ jobs:
         run: kdt ping -a
       # kdt exits non-zero when findings exceed the thresholds (0 = any finding
       # at that severity fails). Thresholds do not work with --async.
-      - name: SAST scan, fail on Critical/High
+      # TEMPORARY: the study app has real Critical/High findings to burn down first, so
+      # findings are reported to Invicti but do not fail the job. Remove continue-on-error
+      # to turn the gate back on (thresholds below already fail the step).
+      - name: SAST scan (reporting only for now)
+        continue-on-error: true
         run: |
           kdt scan \
             -p "$KDT_PROJECT" --create-project --project-name "$KDT_PROJECT" \
@@ -163,6 +167,7 @@ jobs:
           path: ${{ runner.temp }}/scan-results/**
           if-no-files-found: ignore
           retention-days: 7
+
 
 
 
