@@ -25,7 +25,7 @@ concurrency:
 env:
   INVICTI_ASPM_HOST: ${{ secrets.INVICTI_ASPM_HOST }}
   INVICTI_ASPM_TOKEN: ${{ secrets.INVICTI_ASPM_TOKEN }}
-  KDT_PROJECT: aigp-study-demo-app
+  KDT_PROJECT: aigp-study
   IMAGE: ghcr.io/littleseneca/aigp-demo-app
 
 jobs:
@@ -159,4 +159,5 @@ jobs:
           path: ${{ runner.temp }}/scan-results/**
           if-no-files-found: ignore
           retention-days: 7
+
 
