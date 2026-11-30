@@ -154,7 +154,7 @@ jobs:
             --entrypoint /home/invicti/scancli/ScanCLI \
             -e INVICTI_API_BASE_URL="${{ secrets.INVICTI_API_BASE_URL }}" \
             -e INVICTI_API_TOKEN="${{ secrets.INVICTI_API_TOKEN }}" \
-            -e INVICTI_TARGET_ID="4a218fa0-c4bc-44dc-ac64-1fdc67a27a3e" \
+            -e INVICTI_TARGET_ID="07af8e4b-3204-4ff0-b72f-77ae0fe9f5f1" \
             -e INVICTI_SCAN_AGENT=CloudAgent \
             -e INVICTI_SCAN_PROFILE="Full Scan" \
             -e INVICTI_MINIMUM_SEVERITY=High \
@@ -170,6 +170,7 @@ jobs:
           path: ${{ runner.temp }}/scan-results/**
           if-no-files-found: ignore
           retention-days: 7
+
 
 
 
