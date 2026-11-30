@@ -26,6 +26,9 @@ env:
   INVICTI_ASPM_HOST: ${{ secrets.INVICTI_ASPM_HOST }}
   INVICTI_ASPM_TOKEN: ${{ secrets.INVICTI_ASPM_TOKEN }}
   KDT_PROJECT: aigp-study
+  # kdt v1.47.1 linux-amd64; sha256 is GitHub's recorded digest for that release asset.
+  KDT_VERSION: v1.47.1
+  KDT_SHA256: 05462f45af57f72e3ad33e17e3139145a9f5de1e5529ddfa7090298f29bd9038
   # Scan the shippable app only. vuln-lab/ holds planted flaws and is left out by omission
   # (kdt has no documented exclude flag; this is an include list).
   SAST_SCOPE: ./demo-app/,./study.html,./core.js,./quiz.js,./flashcards.js,./mindmap.js,./test.js,./keyboard.js,./auth.js,./chat.js,./book.js,./rsvp.js,./notices.js,./init.js
@@ -38,8 +41,18 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Setup KDT
-        run: curl -sSL https://cli.kondukto.io | sh
+      # Pinned and verified against a checksum committed here, instead of piping the
+      # vendor's install script to sh. A bad download fails loudly and is retried.
+      - name: Setup KDT (pinned, checksum-verified)
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            curl -fsSL -o kdt "https://github.com/kondukto-io/kdt/releases/download/${KDT_VERSION}/kdt-linux-amd64" || true
+            if echo "${KDT_SHA256}  kdt" | sha256sum -c -; then break; fi
+            echo "checksum mismatch on attempt ${attempt}"; rm -f kdt; sleep 5
+          done
+          echo "${KDT_SHA256}  kdt" | sha256sum -c -
+          chmod +x kdt && sudo mv kdt /usr/local/bin/kdt
       - name: Check connection
         run: kdt ping -a
       # kdt exits non-zero when findings exceed the thresholds (0 = any finding
@@ -87,8 +100,18 @@ jobs:
     needs: build
     timeout-minutes: 30
     steps:
-      - name: Setup KDT
-        run: curl -sSL https://cli.kondukto.io | sh
+      # Pinned and verified against a checksum committed here, instead of piping the
+      # vendor's install script to sh. A bad download fails loudly and is retried.
+      - name: Setup KDT (pinned, checksum-verified)
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            curl -fsSL -o kdt "https://github.com/kondukto-io/kdt/releases/download/${KDT_VERSION}/kdt-linux-amd64" || true
+            if echo "${KDT_SHA256}  kdt" | sha256sum -c -; then break; fi
+            echo "checksum mismatch on attempt ${attempt}"; rm -f kdt; sleep 5
+          done
+          echo "${KDT_SHA256}  kdt" | sha256sum -c -
+          chmod +x kdt && sudo mv kdt /usr/local/bin/kdt
       # Fails on Critical only. High findings (OS packages in the base image) are reported to
       # Invicti but do not fail the job for now; add --threshold-high 0 to gate on them.
       - name: Scan the image the build just produced
