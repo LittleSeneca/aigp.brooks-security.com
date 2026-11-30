@@ -26,6 +26,9 @@ env:
   INVICTI_ASPM_HOST: ${{ secrets.INVICTI_ASPM_HOST }}
   INVICTI_ASPM_TOKEN: ${{ secrets.INVICTI_ASPM_TOKEN }}
   KDT_PROJECT: aigp-study
+  # Scan the shippable app only. vuln-lab/ holds planted flaws and is left out by omission
+  # (kdt has no documented exclude flag; this is an include list).
+  SAST_SCOPE: ./demo-app/,./study.html,./core.js,./quiz.js,./flashcards.js,./mindmap.js,./test.js,./keyboard.js,./auth.js,./chat.js,./book.js,./rsvp.js,./notices.js,./init.js
   IMAGE: ghcr.io/littleseneca/aigp-demo-app
 
 jobs:
@@ -47,6 +50,7 @@ jobs:
             -p "$KDT_PROJECT" --create-project --project-name "$KDT_PROJECT" \
             -t invictisast \
             -b "${{ github.head_ref || github.ref_name }}" \
+            --scope-included-paths "$SAST_SCOPE" \
             --threshold-crit 0 --threshold-high 0
 
   build:
@@ -159,5 +163,6 @@ jobs:
           path: ${{ runner.temp }}/scan-results/**
           if-no-files-found: ignore
           retention-days: 7
+
 
 
