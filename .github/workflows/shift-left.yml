@@ -145,6 +145,8 @@ jobs:
 
       # CloudAgent reaches the public canary. No continue-on-error: the CLI exits
       # non-zero when a finding at or above INVICTI_MINIMUM_SEVERITY is reported.
+      # TEMPORARY: the target ID below is hard-coded for testing; revert to
+      # ${{ secrets.INVICTI_DAST_TARGET_ID }}.
       - name: DAST scan, fail on High or above
         run: |
           mkdir -p "$RUNNER_TEMP/scan-results"
@@ -152,7 +154,6 @@ jobs:
             --entrypoint /home/invicti/scancli/ScanCLI \
             -e INVICTI_API_BASE_URL="${{ secrets.INVICTI_API_BASE_URL }}" \
             -e INVICTI_API_TOKEN="${{ secrets.INVICTI_API_TOKEN }}" \
-            # TEMPORARY hard-code for testing; revert to secrets.INVICTI_DAST_TARGET_ID.
             -e INVICTI_TARGET_ID="4a218fa0-c4bc-44dc-ac64-1fdc67a27a3e" \
             -e INVICTI_SCAN_AGENT=CloudAgent \
             -e INVICTI_SCAN_PROFILE="Full Scan" \
@@ -169,6 +170,7 @@ jobs:
           path: ${{ runner.temp }}/scan-results/**
           if-no-files-found: ignore
           retention-days: 7
+
 
 
 
