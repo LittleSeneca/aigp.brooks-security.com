@@ -1,8 +1,9 @@
 name: Kondukto Scans
 
-# SAST and container scans through the Kondukto CLI (kdt) against Invicti ASPM,
-# on every commit pushed to any branch. The DAST scan is a separate workflow that
-# runs on pull requests only: .github/workflows/invicti-scan.yml.
+# REPORTING ONLY, NOT A GATE. Scans the repo as-is, planted flaws included
+# (vuln-lab/), on every push, so findings keep flowing into Invicti ASPM.
+# The gating pipeline is .github/workflows/shift-left.yml (PR SAST gate, built
+# image scan, DAST against the running build).
 #
 # Requires the repo secrets INVICTI_ASPM_HOST (the ASPM instance's base URL) and
 # INVICTI_ASPM_TOKEN (an API token from ASPM: Integrations > API Tokens).
