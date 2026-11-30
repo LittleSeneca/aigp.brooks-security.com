@@ -140,7 +140,8 @@ jobs:
           set -euo pipefail
           code=$(curl -s -o /dev/null -w '%{http_code}' "${CANARY_URL}/")
           [ "${code}" = "200" ] || { echo "canary returned ${code}"; exit 1; }
-          curl -s "${CANARY_URL}/" | grep -q "AIGP Study" || { echo "canary does not look like the app"; exit 1; }
+          body=$(curl -s "${CANARY_URL}/")
+          grep -q "AIGP Study" <<< "$body" || { echo "canary does not look like the app"; exit 1; }
 
       # CloudAgent reaches the public canary. No continue-on-error: the CLI exits
       # non-zero when a finding at or above INVICTI_MINIMUM_SEVERITY is reported.
@@ -168,6 +169,7 @@ jobs:
           path: ${{ runner.temp }}/scan-results/**
           if-no-files-found: ignore
           retention-days: 7
+
 
 
 
