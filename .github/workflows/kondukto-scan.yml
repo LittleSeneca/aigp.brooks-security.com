@@ -1,4 +1,4 @@
-name: Kondukto Scans
+﻿name: Kondukto Scans
 
 # REPORTING ONLY, NOT A GATE. Scans the repo as-is, planted flaws included
 # (vuln-lab/), on every push, so findings keep flowing into Invicti ASPM.
@@ -10,6 +10,9 @@ name: Kondukto Scans
 
 on:
   push:
+    # PR branches are scanned by shift-left.yml; scanning them here too starts a second
+    # scan of the same project, tool and branch, which ASPM rejects (409 event already exists).
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -72,3 +75,4 @@ jobs:
             -t invictics \
             --image=python:latest \
             -b "${{ github.ref_name }}"
+
