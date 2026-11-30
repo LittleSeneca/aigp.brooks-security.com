@@ -7,7 +7,7 @@
 # Results from all three land in Invicti (ASPM for SAST/container, Platform for DAST).
 #
 # Secrets:   INVICTI_ASPM_HOST, INVICTI_ASPM_TOKEN, INVICTI_API_BASE_URL, INVICTI_API_TOKEN
-# Variables: INVICTI_DAST_TARGET_ID (asset ID of the target for https://canary-aigp.brooks-security.com)
+# Secret:    INVICTI_DAST_TARGET_ID (asset ID of the target for https://canary-aigp.brooks-security.com)
 # See docs/shift-left-demo.md.
 
 on:
@@ -151,7 +151,7 @@ jobs:
             --entrypoint /home/invicti/scancli/ScanCLI \
             -e INVICTI_API_BASE_URL="${{ secrets.INVICTI_API_BASE_URL }}" \
             -e INVICTI_API_TOKEN="${{ secrets.INVICTI_API_TOKEN }}" \
-            -e INVICTI_TARGET_ID="${{ vars.INVICTI_DAST_TARGET_ID }}" \
+            -e INVICTI_TARGET_ID="${{ secrets.INVICTI_DAST_TARGET_ID }}" \
             -e INVICTI_SCAN_AGENT=CloudAgent \
             -e INVICTI_SCAN_PROFILE="Full Scan" \
             -e INVICTI_MINIMUM_SEVERITY=High \
@@ -167,6 +167,7 @@ jobs:
           path: ${{ runner.temp }}/scan-results/**
           if-no-files-found: ignore
           retention-days: 7
+
 
 
 
