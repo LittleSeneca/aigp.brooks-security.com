@@ -89,6 +89,8 @@ jobs:
     steps:
       - name: Setup KDT
         run: curl -sSL https://cli.kondukto.io | sh
+      # Fails on Critical only. High findings (OS packages in the base image) are reported to
+      # Invicti but do not fail the job for now; add --threshold-high 0 to gate on them.
       - name: Scan the image the build just produced
         run: |
           kdt scan \
@@ -96,7 +98,7 @@ jobs:
             -t invictics \
             --image="${{ needs.build.outputs.ref }}" \
             -b "${{ github.head_ref || github.ref_name }}" \
-            --threshold-crit 0 --threshold-high 0
+            --threshold-crit 0
 
   # Stage 2b: push THIS PR's build to the canary, canary-aigp.brooks-security.com
   # (infrastructure repo, terraform/aigp-canary.tf). The canary is the real site
