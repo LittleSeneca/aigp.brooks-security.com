@@ -1,12 +1,13 @@
-name: Shift-left pipeline
+﻿name: Shift-left pipeline
 
-# PR -> SAST gate -> build image -> container scan (that image) -> DAST (that running build).
+# PR -> SAST gate -> build image -> container scan (that image)
+#            \-> deploy PR build to canary-aigp.brooks-security.com -> DAST (that deployment).
 # Every job fails on Critical/High, so each one can be a required status check:
 #   "SAST gate", "Container scan gate", "DAST gate".
 # Results from all three land in Invicti (ASPM for SAST/container, Platform for DAST).
 #
 # Secrets:   INVICTI_ASPM_HOST, INVICTI_ASPM_TOKEN, INVICTI_API_BASE_URL, INVICTI_API_TOKEN
-# Variables: INVICTI_DAST_TARGET_ID (asset ID of a target whose URL is http://demo-app:5000)
+# Variables: INVICTI_DAST_TARGET_ID (asset ID of the target for https://canary-aigp.brooks-security.com)
 # See docs/shift-left-demo.md.
 
 on:
@@ -89,43 +90,61 @@ jobs:
             -b "${{ github.head_ref || github.ref_name }}" \
             --threshold-crit 0 --threshold-high 0
 
+  # DAST runs against a real, public deployment of THIS PR's build:
+  # canary-aigp.brooks-security.com (infrastructure repo, terraform/aigp-canary.tf).
+  # Only SAST must pass first; the scan does not depend on the demo-app image.
   dast:
     name: DAST gate
     runs-on: ubuntu-latest
-    needs: build
+    needs: sast
     timeout-minutes: 75
     permissions:
       contents: read
-      packages: read
+      id-token: write # OIDC to AWS
+    # One canary, so queue PRs instead of letting them overwrite each other mid-scan.
+    concurrency:
+      group: canary-aigp
+      cancel-in-progress: false
+    env:
+      CANARY_BUCKET: canary-aigp.brooks-security.com
+      CANARY_URL: https://canary-aigp.brooks-security.com
     steps:
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          role-to-assume: arn:aws:iam::570516803292:role/aigp-canary-github-deploy
+          aws-region: us-east-1
 
-      # Run the exact image under test. The network alias must match the host
-      # in the platform target's URL.
-      - name: Start the running build
+      # Same file list as deploy-aigp.yml. Keep the two in step.
+      - name: Stage and deploy this PR's build to the canary
         run: |
-          docker network create scan-net
-          docker run -d --name demo-app --network scan-net "${{ needs.build.outputs.ref }}"
-          for i in $(seq 1 30); do
-            [ "$(docker inspect -f '{{.State.Health.Status}}' demo-app)" = healthy ] && exit 0
-            sleep 2
-          done
-          docker logs demo-app; echo "app never became healthy"; exit 1
+          set -euo pipefail
+          mkdir -p _site
+          cp study.html study.css core.js quiz.js flashcards.js \
+             mindmap.js test.js keyboard.js auth.js chat.js book.js rsvp.js notices.js init.js \
+             quiz-data.js flashcard-data.js map-data.js \
+             node-details.js book-data.js d3.v7.min.js marked.min.js _site/
+          aws s3 sync _site/ "s3://${CANARY_BUCKET}" --delete --cache-control "no-cache"
 
-      # EphemeralAgent scans from this runner, so it can reach demo-app.
-      # No continue-on-error: the CLI exits non-zero at INVICTI_MINIMUM_SEVERITY.
+      - name: Verify the canary serves this build
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /dev/null -w '%{http_code}' "${CANARY_URL}/")
+          [ "${code}" = "200" ] || { echo "canary returned ${code}"; exit 1; }
+          curl -s "${CANARY_URL}/" | grep -q "AIGP Study" || { echo "canary does not look like the app"; exit 1; }
+
+      # CloudAgent reaches the public canary. No continue-on-error: the CLI exits
+      # non-zero when a finding at or above INVICTI_MINIMUM_SEVERITY is reported.
       - name: DAST scan, fail on High or above
         run: |
-          docker run --rm --network scan-net --user root \
+          mkdir -p "$RUNNER_TEMP/scan-results"
+          docker run --rm --user root \
             --entrypoint /home/invicti/scancli/ScanCLI \
             -e INVICTI_API_BASE_URL="${{ secrets.INVICTI_API_BASE_URL }}" \
             -e INVICTI_API_TOKEN="${{ secrets.INVICTI_API_TOKEN }}" \
             -e INVICTI_TARGET_ID="${{ vars.INVICTI_DAST_TARGET_ID }}" \
-            -e INVICTI_SCAN_AGENT=EphemeralAgent \
+            -e INVICTI_SCAN_AGENT=CloudAgent \
             -e INVICTI_SCAN_PROFILE="Full Scan" \
             -e INVICTI_MINIMUM_SEVERITY=High \
             -e INVICTI_SCAN_TIMEOUT=60 \
@@ -141,6 +160,3 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Stop the build
-        if: always()
-        run: docker rm -f demo-app || true

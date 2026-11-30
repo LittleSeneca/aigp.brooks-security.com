@@ -11,7 +11,7 @@ Each job fails on Critical/High and is a status check named **SAST gate**, **Con
 
 ## One-time setup
 1. Secrets: `INVICTI_ASPM_HOST`, `INVICTI_ASPM_TOKEN`, `INVICTI_API_BASE_URL`, `INVICTI_API_TOKEN`.
-2. In Invicti Platform, create a DAST target with URL `http://demo-app:5000`; save its **asset ID** (the `assetId` in the URL) as repo variable `INVICTI_DAST_TARGET_ID`.
+2. In Invicti Platform, create a DAST target with URL `https://canary-aigp.brooks-security.com`; save its **asset ID** (the `assetId` in the URL) as repo variable `INVICTI_DAST_TARGET_ID`. The canary is provisioned by `terraform/aigp-canary.tf` in the infrastructure repo and must be applied first; the DAST job deploys the PR build there and scans it.
 3. Make the `ghcr.io/littleseneca/aigp-demo-app` package public (or give ASPM pull access) so the container scanner can pull it.
 4. Settings > Branches > protect `main` > require status checks: the three names above.
 
