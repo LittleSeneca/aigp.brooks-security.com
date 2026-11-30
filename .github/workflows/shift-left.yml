@@ -1,6 +1,6 @@
 ﻿name: Shift-left pipeline
 
-# PR -> SAST gate -> build image -> container scan gate -> DAST gate
+# PR -> SAST gate -> build image -> [ container scan gate  |  DAST gate ] in parallel
 #   (DAST deploys the PR build to canary-aigp.brooks-security.com, then scans that deployment.)
 # Every job fails on Critical/High, so each one can be a required status check:
 #   "SAST gate", "Container scan gate", "DAST gate".
@@ -100,12 +100,12 @@ jobs:
 
   # DAST runs against a real, public deployment of THIS PR's build:
   # canary-aigp.brooks-security.com (infrastructure repo, terraform/aigp-canary.tf).
-  # Last stage: runs only after SAST, the build and the container gate have passed.
+  # Runs in parallel with the container gate, both forced after the build (which needs SAST).
   # Note: the canary is the real site (S3 + Lambda), not the demo-app container.
   dast:
     name: DAST gate
     runs-on: ubuntu-latest
-    needs: [container]
+    needs: build
     timeout-minutes: 75
     permissions:
       contents: read
@@ -171,6 +171,7 @@ jobs:
           path: ${{ runner.temp }}/scan-results/**
           if-no-files-found: ignore
           retention-days: 7
+
 
 
 
